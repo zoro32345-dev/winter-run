@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>서리성 수호대</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=29">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="doors" hidden></div>
+
+<div id="hud" hidden>
+  <div class="line"><span class="stat" id="h-stage"></span><span class="stat" id="h-arm"></span><span class="grow"></span><span class="stat gold" id="h-score"></span><button class="small" id="b-quit">그만하기</button></div>
+  <div id="h-bar"><i id="h-fill"></i><span id="h-name"></span></div>
+</div>
+<div id="ask" role="status" hidden></div>
+<div id="banner" role="status" hidden></div>
+<button id="b-special" hidden><i></i><span>왕눈<br>덩이</span></button>
+<div id="demo" hidden><span>시범 보는 중</span><button class="small" id="d-end">그만 보기</button></div>
+
+<section id="title" hidden>
+  <div class="logo"><h1><span>서리성</span> <span>수호대</span></h1><p id="t-gifts"></p></div>
+  <div class="dock">
+    <button id="b-unit"></button>
+    <button class="main" id="b-play"></button>
+    <div class="row"><button id="b-shop"></button><button id="b-rank">순위</button><button id="b-more">더 보기</button></div>
+  </div>
+</section>
+
+<div id="veil" hidden><div class="card" id="modal" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<script src="config.js?v=29"></script>
+<script src="units.js?v=29"></script>
+<script src="run.js?v=29"></script>
+<script src="view.js?v=29"></script>
+<script src="rank.js?v=29"></script>
+<script src="game.js?v=29"></script>
+</body>
+</html>
