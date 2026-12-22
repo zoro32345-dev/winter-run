@@ -1,12 +1,12 @@
 // 그림 담당. 뒤에서 내려다본 눈길을 원근으로 그린다. 그림이 없으면 비슷한 다른 그림으로 대신한다.
 (function (root) {
   const cv = document.getElementById('cv'), c = cv.getContext('2d'), img = {}, K = 0.06;
-  const FILES = { sky: 'jpg', road: 'jpg', field: 'jpg', castle: 'png', run_snow: 'png', run_fire: 'png', run_ice: 'png', boss_run: 'png', ball_run: 'png', wolf_run: 'png', bear_run: 'png', door: 'png', arch: 'png', crate: 'png', house: 'png', mon_gold: 'png', gift: 'png', deco_tree: 'png', deco_flag: 'png', sled: 'png' };
+  const FILES = { sky: 'jpg', road: 'jpg', field: 'jpg', castle: 'png', run_snow: 'png', run_fire: 'png', run_ice: 'png', boss_run: 'png', ball_run: 'png', wolf_run: 'png', bear_run: 'png', door: 'png', arch: 'png', crate: 'png', house: 'png', mon_gold: 'png', gift: 'png', deco_tree: 'png', deco_flag: 'png', sled: 'png', pet_rabbit: 'png', pet_penguin: 'png', pet_cub: 'png', pet_deer: 'png', robot: 'png', wall: 'png', avalanche: 'png' };
   for (const n in FILES) { const i = new Image(); i.onload = () => { img[n] = i; if (n === 'road' || n === 'field') tex = {}; if (n === 'door') document.getElementById('doors').classList.add('art'); }; i.src = `images/${n}.${FILES[n]}`; }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 1, H = 1, cx = 0, hy = 0, by = 0, rh = 1, tex = {}, parts = [], floats = [], rings = [], white = 0, shake = 0, kick = 0, big = 0, slams = [], low = 0.84;
+  let W = 1, H = 1, cx = 0, hy = 0, by = 0, rh = 1, tex = {}, parts = [], floats = [], rings = [], white = 0, shake = 0, kick = 0, big = 0, slams = [], low = 0.84, res = 0, resTo = 0, av = 0;
   const flakes = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, v: 0.05 + Math.random() * 0.09 }));
-  function size(w, h, dpr) { W = w; H = h; cv.width = w * dpr; cv.height = h * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); cx = W / 2; rh = Math.min(W * 0.46, H * 0.46); hy = H * (W > H ? 0.27 : 0.25); by = H * low; }
+  function size(w, h, dpr) { W = w; H = h; cv.width = w * dpr; cv.height = h * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); cx = W / 2; rh = Math.min(W * 0.46, H * 0.46); hy = H * (W > H ? 0.27 : 0.25); by = (H - res) * low; }
   const S = (z) => 1 / (1 + Math.max(-9, z) * K);
   const at = (x, z) => { const s = S(z); return { x: cx + x * rh * s, y: hy + (by - hy) * s, s: s * rh }; };
 
@@ -42,7 +42,7 @@
     const snow = tile('field'), road = tile('road');
     c.imageSmoothingQuality = 'medium'; const TH = TW * 2;
     const row = (t, per, z, span, x, y, w, h) => { const v = ((((z + g.dist) * per) % TH) + TH) % TH, sh = Math.max(1, Math.min(60, span * per)); c.drawImage(t, 0, Math.max(0, Math.min(TH - sh, TH - 1 - v)), TW, sh, x, y, w, h); };
-    for (let y = Math.floor(hy); y < H;) {
+    for (let y = Math.ceil(hy); y < H;) { // 올림이어야 한다. 내림이면 첫 줄 크기가 0보다 작아져 멈춘다
       const s = (y - hy + 0.5) / (by - hy), st = s < 0.2 ? 1 : s < 0.8 ? 2 : 3, z = (1 / s - 1) / K, span = Math.max(0, z - (1 / (s + st / (by - hy)) - 1) / K), w = rh * 1.06 * s;
       if (z < 420) { const sw = rh * 4.6 * s; for (let k = 0; k < 2; k++) for (let x = cx + (k ? w : -w - sw); k ? x < W : x > -sw; x += k ? sw : -sw) row(snow, 27, z, span, x, y, sw + 1, st + 0.5); row(road, 40, z, span, cx - w, y, w * 2, st + 0.5); }
       y += st;
@@ -90,13 +90,28 @@
     el(p.x, p.y, h * 0.42, h * 0.09, 'rgba(20,40,90,.38)'); glow(p.x, p.y - h * 0.5, h * 0.85, b.warn ? LIGHT.bad : LIGHT.ice, 0.5);
     pic(NAME[b.k], p.x + (b.hurt > 0 && !calm ? Math.random() * 5 - 2.5 : 0), p.y - st, h * (b.warn ? 1.06 : 1), false, calm ? 0 : Math.sin(t * 5) * 0.04); if (b.hurt > 0) glow(p.x, p.y - h * 0.5, h * 0.5, LIGHT.snow, 0.35);
   }
+  function wall(o, t) { // 답을 써서 깨는 얼음벽
+    const a = at(-1.12, o.z), b = at(1.12, o.z), w = b.x - a.x, h = w * 0.36, y = a.y; el(cx, y, w * 0.52, w * 0.04, 'rgba(20,40,90,.35)'); glow(cx, y - h * 0.5, w * 0.6, o.gold ? LIGHT.gold : LIGHT.ice, 0.45 + (calm ? 0 : 0.15 * Math.sin(t * 5)));
+    if (img.wall) { const ih = Math.min(w * 0.44, w * img.wall.height / img.wall.width); c.drawImage(img.wall, a.x, y - ih, w, ih); }
+    else { const q = c.createLinearGradient(a.x, y - h, b.x, y); q.addColorStop(0, '#dff4ff'); q.addColorStop(0.5, '#6fbcf5'); q.addColorStop(1, '#2f6fc4'); for (let i = 0; i < 7; i++) { const x = a.x + w * i / 7, k = h * (0.82 + ((i * 5) % 4) * 0.08); c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - k); c.lineTo(x + w / 14, y - k * 1.14); c.lineTo(x + w / 7, y - k); c.lineTo(x + w / 7, y); c.closePath(); c.fillStyle = q; c.fill(); c.strokeStyle = '#eefaff'; c.lineWidth = Math.max(1, w * 0.005); c.stroke(); } }
+    if (o.gold) glow(cx, y - h * 0.5, w * 0.5, LIGHT.gold, 0.6);
+  }
+  function snowslide(g, t, dt) { // 뒤에서 밀려오는 눈사태
+    const u = Math.max(0, 1 - g.av / 100); av += (u - av) * Math.min(1, dt * 2.5); if (av < 0.12 || g.title) return; const base = H - res, h = (base - by) * 0.75 + base * 0.1 * av, wob = calm ? 0 : Math.sin(t * 3) * 5, top = Math.max(base - h * av * 1.25, by + rh * 0.03) + wob;
+    if (img.avalanche) { const i = img.avalanche, w = Math.max(W * 1.08, h * 1.6), ih = w * i.height / i.width; if (top + ih * 0.9 < H) { c.fillStyle = '#a9c3ea'; c.fillRect(0, top + ih * 0.8, W, H); } c.drawImage(i, cx - w / 2 + (calm ? 0 : Math.sin(t * 1.7) * W * 0.015), top, w, ih); }
+    else { c.fillStyle = '#dcebfb'; c.fillRect(0, top + 24, W, H - top); for (let k = 0; k < 2; k++) for (let i = 0; i <= 10; i++) { const x = W * i / 10 + (calm ? 0 : Math.sin(t * 2 + i + k) * 8), q = W * 0.075 * (1 + ((i * 7 + k * 3) % 4) * 0.12); el(x, top + 26 + k * 16, q, q * 0.8, k ? '#fff' : '#c3d9f2'); } }
+  }
   function squad(g, t) {
     const list = [], many = Math.min(g.n, 21), rows = many <= 3 ? 1 : many <= 8 ? 2 : many <= 14 ? 3 : 4; let left = many;
     for (let r = 0; r < rows; r++) { const k = Math.ceil(left / (rows - r)); left -= k; for (let i = 0; i < k; i++) list.push([(i - (k - 1) / 2) * 0.14, (rows - 1 - r) * 1.15 - 0.6, 'snow']); }
     if (g.stage > 1) list.push([0.12 + 0.07 * Math.ceil(many / rows), 0.3, 'fire']); if (g.stage > 2) list.push([-0.12 - 0.07 * Math.ceil(many / rows), 0.3, 'ice']);
-    const p0 = at(g.x, 1.5); glow(p0.x, p0.y - rh * 0.15, rh * 0.5, LIGHT[g.arm], 0.28 + kick * 0.25);
+    const side = 0.2 + 0.07 * Math.ceil(many / rows), more = []; if (g.pet) more.push(['pet_' + g.pet, side + (g.stage > 1 ? 0.14 : 0)]); for (let i = 0; i < g.robot; i++) more.push(['robot', -side - (g.stage > 2 ? 0.14 : 0) - i * 0.16]);
+    const hot = g.run >= 3 || g.dash > 0, p0 = at(g.x, 1.5); if (hot) glow(p0.x, p0.y - rh * 0.12, rh * (g.dash > 0 ? 0.85 : 0.6), g.dash > 0 ? LIGHT.gold : LIGHT.fire, 0.5 + (calm ? 0 : 0.15 * Math.sin(t * 12))); glow(p0.x, p0.y - rh * 0.15, rh * 0.5, LIGHT[g.arm], 0.28 + kick * 0.25);
     list.sort((a, b) => b[1] - a[1]).forEach(([x, z, k], i) => { const p = at(g.x + x, z), h = p.s * (k === 'snow' ? 0.38 : 0.5), hop = calm || g.state === 'wait' ? 0 : Math.abs(Math.sin(t * 9 + i * 1.7)) * h * 0.1; el(p.x, p.y, h * 0.3, h * 0.09, 'rgba(20,40,90,.3)'); pic(['run_' + k, 'tower_' + k], p.x, p.y - hop, h, false, calm ? 0 : Math.sin(t * 9 + i * 1.7) * 0.05); });
+    more.forEach(([n, x], i) => { const p = at(g.x + x, -0.6), h = p.s * 0.34, hop = calm || g.state === 'wait' ? 0 : Math.abs(Math.sin(t * 10 + i * 2)) * h * 0.16; el(p.x, p.y, h * 0.3, h * 0.09, 'rgba(20,40,90,.3)'); if (n === 'pet_deer') glow(p.x, p.y - h * 0.6, h * 0.5, LIGHT.bad, 0.4); if (!pic([n], p.x, p.y - hop, h)) pic([n === 'robot' ? 'run_snow' : 'ball_run'], p.x, p.y - hop, h * 0.8); });
     if (g.shield > 0) el(p0.x, p0.y - rh * 0.1, rh * 0.42, rh * 0.32, 'rgba(120,210,255,.12)', 'rgba(190,240,255,.8)', 3);
+  }
+  function count(g) {
     if (g.title) return; const p = at(g.x, 0), w = rh * 0.32; rr(p.x - w / 2, p.y + rh * 0.13, w, rh * 0.15, rh * 0.075, '#17274d'); text(g.n, p.x, p.y + rh * 0.245, rh * 0.13, '#fff');
   }
   function burst(x, y, cols, n, v) { if (parts.length < 220) for (let i = 0; i < n; i++) { const a = Math.random() * 7, q = v * (0.3 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - v * 0.5, t: 0.35 + Math.random() * 0.35, r: 1.5 + Math.random() * 3.5, col: cols[i % cols.length] }); } }
@@ -108,7 +123,10 @@
     if (f.t === 'say') say(p.x, up - p.s * 0.2, f.s, f.c === 'good' ? '#8ff0b4' : '#ffd34d');
     if (f.t === 'shot') kick = 1; if (f.t === 'hit') { shake = 0.35; say(p.x, p.y - rh * 0.5, '-' + f.v, '#ff8a86', 0.2); burst(p.x, p.y - rh * 0.1, ['#fff', '#ff9d9d'], 12, rh * 0.8); }
     if (f.t === 'shield') say(p.x, p.y - rh * 0.5, '방패가 막았어요', '#9be4ff');
-    if (f.t === 'gate') { say(p.x, p.y - rh * 0.55, (f.ok ? '+' : '-') + f.v, f.ok ? '#8ff0b4' : '#ff8a86', 0.3); burst(p.x, p.y - rh * 0.2, f.ok ? ['#8ff0b4', '#ffd34d', '#fff'] : ['#ff9d9d', '#fff'], f.ok ? 40 : 14, rh * 1.4); rings.push({ x: p.x, y: p.y - rh * 0.15, r: rh * 0.9, col: f.ok ? '120,255,180' : LIGHT.bad, t: 1 }); }
+    if (f.t === 'gate' && f.kind === 'wall') { const q = at(0, Math.max(2, f.z)); burst(q.x, q.y - q.s * 0.35, ['#fff', '#bfe6ff', '#6fbcf5', '#8fd0ff'], 70, q.s * 1.6 + rh * 0.4); rings.push({ x: q.x, y: q.y - q.s * 0.35, r: q.s * 1.3, col: LIGHT.ice, t: 1 }); shake = Math.max(shake, 0.3); }
+    if (f.t === 'flame' || f.t === 'dash') { rings.push({ x: p.x, y: p.y - rh * 0.1, r: rh, col: LIGHT.fire, t: 1 }); burst(p.x, p.y - rh * 0.1, ['#ffb45c', '#ffd34d', '#fff'], 40, rh * 1.4); say(p.x, p.y - rh * 0.7, f.t === 'dash' ? '무적 질주!' : '불꽃 눈뭉치!', '#ffd34d', 0.2); }
+    if (f.t === 'snowslide') { shake = 0.9; white = 0.75; }
+    if (f.t === 'gate' && f.v) { say(p.x, p.y - rh * 0.55, (f.ok ? '+' : '-') + f.v, f.ok ? '#8ff0b4' : '#ff8a86', 0.3); burst(p.x, p.y - rh * 0.2, f.ok ? ['#8ff0b4', '#ffd34d', '#fff'] : ['#ff9d9d', '#fff'], f.ok ? 40 : 14, rh * 1.4); rings.push({ x: p.x, y: p.y - rh * 0.15, r: rh * 0.9, col: f.ok ? '120,255,180' : LIGHT.bad, t: 1 }); }
     if (f.t === 'arm') rings.push({ x: at(g.x, 1).x, y: at(g.x, 1).y - rh * 0.1, r: rh * 0.8, col: LIGHT[g.arm], t: 1 });
     if (f.t === 'slam') { shake = 0.4; f.lanes.forEach((l) => slams.push({ l, t: 1 })); }
     if (f.t === 'special') { if (f.ok) big = 1; else { shake = 0.3; const b = at(0, 26); burst(b.x, b.y - b.s, ['#fff', '#9be4ff'], 14, rh); } }
@@ -116,24 +134,27 @@
   }
   let sled = -1;
   function draw(g, dt, t) {
+    if (Math.abs(res - resTo) > 1) { res += (resTo - res) * Math.min(1, dt * 9); by = (H - res) * low; } else if (res !== resTo) { res = resTo; by = (H - res) * low; }
     c.save(); if (shake > 0) { shake -= dt; if (!calm) c.translate(Math.sin(t * 70) * 7 * shake * 2, Math.cos(t * 55) * 5 * shake * 2); }
     ground(g); if (g.aurora > 0) { const q = c.createLinearGradient(0, 0, W, hy * 1.5); q.addColorStop(0, 'rgba(80,240,170,.42)'); q.addColorStop(0.5, 'rgba(110,160,255,.3)'); q.addColorStop(1, 'rgba(240,120,240,.38)'); c.fillStyle = q; c.fillRect(0, 0, W, hy * 1.3); }
     props(g, true); arches(g, t, true);
     if (g.boss && g.boss.warn) for (const l of g.boss.warn.lanes) { const u = 1 - g.boss.warn.t / g.boss.warn.all, a = at(Core.LANES[l] - 0.3, 24), b = at(Core.LANES[l] + 0.3, 24), d = at(Core.LANES[l] + 0.3, -3), e = at(Core.LANES[l] - 0.3, -3); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(d.x, d.y); c.lineTo(e.x, e.y); c.closePath(); c.fillStyle = `rgba(255,60,70,${0.2 + u * 0.38})`; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
-    if (g.boss && g.boss.hp > 0) boss(g, t);
-    const things = [...g.mons.map((m) => [m.z, () => mon(m, t)]), ...g.items.filter((o) => o.t !== 'gate').map((o) => [o.z, () => { if (o.t === 'block') block(o); else { const p = at(o.x, o.z), h = p.s * 0.34; glow(p.x, p.y - h * 0.5, h, LIGHT.gold, 0.7); pic(['gift'], p.x, p.y - (calm ? 0 : Math.abs(Math.sin(t * 4 + o.id)) * h * 0.2), h); } }])];
+    const duel = g.boss && g.items.find((o) => o.kind === 'duel'); if (g.boss && g.boss.hp > 0) boss(g, t);
+    if (duel) { const b = at(g.boss.x, g.boss.z), k = Math.min(1, 0.25 + duel.t0 / 30), y = b.y - b.s * 0.95, q = b.s * (0.25 + 0.4 * k); glow(b.x, y, q * 1.7, LIGHT.bad, 0.8); el(b.x, y, q * 0.7, q * 0.7, '#e9f6ff', '#ff7a85', Math.max(2, q * 0.08)); if (!calm) for (let i = 0; i < 8; i++) { const a = t * 3 + i * 0.785, d = q * (1.6 - ((t * 0.8 + i / 8) % 1) * 0.9); el(b.x + Math.cos(a) * d, y + Math.sin(a) * d, 3, 3, '#fff'); } }
+    const walls = g.items.filter((o) => o.kind === 'wall').map((o) => [o.z, () => wall(o, t)]), things = [...walls, ...g.mons.map((m) => [m.z, () => mon(m, t)]), ...g.items.filter((o) => o.t !== 'gate').map((o) => [o.z, () => { if (o.t === 'block') block(o); else { const p = at(o.x, o.z), h = p.s * 0.34; glow(p.x, p.y - h * 0.5, h, LIGHT.gold, 0.7); pic(['gift'], p.x, p.y - (calm ? 0 : Math.abs(Math.sin(t * 4 + o.id)) * h * 0.2), h); } }])];
     things.sort((a, b) => b[0] - a[0]).forEach((o) => o[1]());
     // 눈뭉치: 포물선으로 날아가며 눈가루를 흘린다.
     const arc = (s, z) => 0.2 + 0.34 * s.a * Math.sin(Math.PI * Math.min(1, Math.max(0, z) / 62));
     for (const s of g.shots) {
-      if (s.z < 0.5) continue; const p = at(s.x, s.z), y = p.y - p.s * arc(s, s.z), r = Math.max(2.5, p.s * 0.062), L = LIGHT[s.k];
-      for (const d of [2, 4, 6]) { const q = at(s.x, Math.max(0.5, s.z - d)); c.globalAlpha = 0.5 - d * 0.065; el(q.x, q.y - q.s * arc(s, s.z - d), r * (1 - d * 0.09), r * (1 - d * 0.09), s.k === 'fire' ? '#ffd59a' : '#fff'); } c.globalAlpha = 1;
-      if (s.k !== 'snow') glow(p.x, y, r * 3, L, 0.8);
+      if (s.z < 0.5) continue; const p = at(s.x, s.z), y = p.y - p.s * arc(s, s.z), r = Math.max(2.5, p.s * (g.run >= 3 ? 0.085 : 0.062)), L = LIGHT[s.k];
+      for (const d of [2, 4, 6]) { const q = at(s.x, Math.max(0.5, s.z - d)); c.globalAlpha = 0.5 - d * 0.065; el(q.x, q.y - q.s * arc(s, s.z - d), r * (1 - d * 0.09), r * (1 - d * 0.09), s.k === 'fire' || g.run >= 3 ? '#ffd59a' : '#fff'); } c.globalAlpha = 1;
+      if (s.k !== 'snow' || g.run >= 3) glow(p.x, y, r * 3, g.run >= 3 ? LIGHT.fire : L, 0.8);
       el(p.x, y, r, r, { snow: '#fff', ice: '#c4ecff', fire: '#ffe3b0' }[s.k], { snow: '#8fb0dd', ice: '#4fa9ea', fire: '#ef8a3c' }[s.k], Math.max(1, r * 0.16)); el(p.x + r * 0.25, y + r * 0.3, r * 0.5, r * 0.4, 'rgba(120,160,215,.35)'); el(p.x - r * 0.3, y - r * 0.32, r * 0.28, r * 0.24, '#fff');
     }
     if (big > 0) { big -= dt * 1.5; const u = 1 - Math.max(0, big), p = at(g.x * (1 - u), 2 + u * 24), r = p.s * (0.3 + u * 0.5), y = p.y - p.s * (0.4 + 1.1 * Math.sin(Math.PI * u * 0.85)); glow(p.x, y, r * 1.9, LIGHT.gold, 0.8); el(p.x, y, r, r, '#fff', '#8fb0dd', r * 0.07); for (const a of [0, 2.1, 4.2]) el(p.x + Math.cos(a + u * 9) * r * 0.5, y + Math.sin(a + u * 9) * r * 0.5, r * 0.22, r * 0.17, 'rgba(120,160,215,.35)'); if (big <= 0) { white = 0.8; shake = 0.5; burst(p.x, y, ['#fff', '#9be4ff', '#ffd34d'], 70, rh * 1.7); } }
     slams = slams.filter((s) => (s.t -= dt * 2) > 0); for (const s of slams) for (const z of [20, 12, 6, 1]) { const p = at(Core.LANES[s.l], z), h = p.s * 0.9 * Math.min(1, s.t * 2); for (const d of [-0.16, 0.02, 0.18]) { c.beginPath(); c.moveTo(p.x + (d - 0.09) * p.s, p.y); c.lineTo(p.x + d * p.s * 1.3, p.y - h * (d ? 0.7 : 1)); c.lineTo(p.x + (d + 0.09) * p.s, p.y); c.fillStyle = d ? '#7cc8ff' : '#dff5ff'; c.fill(); } }
-    squad(g, t); props(g, false); arches(g, t, false); kick = Math.max(0, kick - dt * 6);
+    squad(g, t); props(g, false); arches(g, t, false); snowslide(g, t, dt); count(g);
+    if (g.dash > 0 && !calm) { c.strokeStyle = 'rgba(255,240,190,.55)'; c.lineWidth = 3; for (let i = 0; i < 26; i++) { const a = i * 2.4, d = ((t * 1.6 + i * 0.37) % 1), r0 = rh * (0.5 + d * 1.6), r1 = r0 + rh * 0.28; c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, hy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * r1, hy + Math.sin(a) * r1); c.stroke(); } } kick = Math.max(0, kick - dt * 6);
     rings = rings.filter((p) => (p.t -= dt * 3.2) > 0); for (const p of rings) { const u = 1 - p.t; glow(p.x, p.y, p.r * (0.6 + u * 0.6), p.col, p.t * 0.8); c.globalAlpha = p.t; el(p.x, p.y, p.r * u, p.r * u * 0.75, null, `rgb(${p.col})`, 1 + 3 * p.t); c.globalAlpha = 1; }
     parts = parts.filter((p) => (p.t -= dt) > 0); for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += rh * 2 * dt; c.globalAlpha = Math.min(1, p.t * 2.4); el(p.x, p.y, p.r, p.r, p.col); } c.globalAlpha = 1;
     if (sled >= 0) { sled += dt / 4; pic(['sled'], -W * 0.3 + sled * W * 1.7, hy * 1.05 + Math.sin(sled * 8) * 12, Math.max(90, rh * 0.5)); if (sled > 1) sled = -1; }
@@ -141,5 +162,5 @@
     c.fillStyle = 'rgba(255,255,255,.85)'; for (const f of flakes) { if (!calm && g.state !== 'wait') { f.y += f.v * dt * 1.6; f.x += (f.x - 0.5) * dt * 0.35; } if (f.y > 1 || f.x < 0 || f.x > 1) { f.y = Math.random() * 0.4; f.x = 0.15 + Math.random() * 0.7; } c.beginPath(); c.arc(f.x * W, f.y * H, f.r * (0.6 + f.y), 0, 7); c.fill(); }
     c.restore(); if (white > 0) { c.fillStyle = `rgba(235,247,255,${white})`; c.fillRect(0, 0, W, H); white -= dt * 1.4; }
   }
-  root.View = { cv, img, size, at, fx, draw, toX: (px) => (px - cx) / (rh * 0.93), sled: () => { sled = 0; }, place: (title) => { low = title ? (W > H ? 0.6 : 0.68) : 0.84; by = H * low; }, reset: () => { big = 0; parts = []; floats = []; rings = []; slams = []; white = shake = 0; sled = -1; } };
+  root.View = { cv, img, size, at, fx, draw, toX: (px) => (px - cx) / (rh * 0.93), sled: () => { sled = 0; }, floor: (px) => { resTo = px; }, place: (title) => { low = title ? (W > H ? 0.6 : 0.64) : 0.84; res = resTo = 0; by = H * low; }, reset: () => { av = 0; big = 0; parts = []; floats = []; rings = []; slams = []; white = shake = 0; sled = -1; } };
 })(window);

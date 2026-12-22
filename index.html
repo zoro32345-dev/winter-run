@@ -6,7 +6,7 @@
 <title>서리성 수호대</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -15,7 +15,9 @@
 <div id="hud" hidden>
   <div class="line"><span class="stat" id="h-stage"></span><span class="stat" id="h-arm"></span><span class="grow"></span><span class="stat gold" id="h-score"></span><button class="small" id="b-quit">그만하기</button></div>
   <div id="h-bar"><i id="h-fill"></i><span id="h-name"></span></div>
+  <div class="line chips"><span class="stat" id="h-av"></span><span class="stat" id="h-run" hidden></span><span class="stat" id="h-item" hidden></span></div>
 </div>
+<div id="panel" role="group" aria-label="답 쓰기" hidden></div>
 <div id="ask" role="status" hidden></div>
 <div id="banner" role="status" hidden></div>
 <button id="b-special" hidden><i></i><span>왕눈<br>덩이</span></button>
@@ -26,16 +28,16 @@
   <div class="dock">
     <button id="b-unit"></button>
     <button class="main" id="b-play"></button>
-    <div class="row"><button id="b-shop"></button><button id="b-rank">순위</button><button id="b-more">더 보기</button></div>
+    <div class="row"><button id="b-pets">동물 친구</button><button id="b-tree">트리</button><button id="b-shop"></button><button id="b-rank">순위</button><button id="b-more">더 보기</button></div>
   </div>
 </section>
 
 <div id="veil" hidden><div class="card" id="modal" role="dialog" aria-modal="true" tabindex="-1"></div></div>
-<script src="config.js?v=29"></script>
-<script src="units.js?v=29"></script>
-<script src="run.js?v=29"></script>
-<script src="view.js?v=29"></script>
-<script src="rank.js?v=29"></script>
-<script src="game.js?v=29"></script>
+<script src="config.js?v=37"></script>
+<script src="units.js?v=37"></script>
+<script src="run.js?v=37"></script>
+<script src="view.js?v=37"></script>
+<script src="rank.js?v=37"></script>
+<script src="game.js?v=37"></script>
 </body>
 </html>
