@@ -294,11 +294,11 @@
   function klass() {
     if (!Rank.on()) { tree(); return; }
     if (S.me) {
-      open(`<h2>${esc(S.me.name)} ${S.me.no}번</h2><p>내가 맞힌 문제가 우리 반 트리의 불이 돼요.</p><div class="cards halves"><button id="c-tree"><img class="pet" src="images/deco_tree.png" alt=""><span>우리 반 트리</span><small>다 함께 맞힌 문제를 봐요</small></button><button id="c-rank"><img class="pet" src="images/chest.png" alt=""><span>전국 순위</span><small>우리 반은 몇 위일까요?</small></button></div><div class="row"><button id="c-x">닫기</button><button id="c-in">반이나 번호 바꾸기</button>${S.made.length ? '<button id="c-made">내가 만든 반 코드</button>' : '<button id="c-new">선생님: 반 만들기</button>'}</div>`);
+      open(`<h2>${esc(S.me.name)} ${S.me.no}번</h2><p>내가 맞힌 문제가 우리 반 트리의 불이 돼요.</p><div class="cards halves"><button id="c-tree"><img class="pet" src="images/deco_tree.png" alt=""><span>우리 반 트리</span><small>다 함께 맞힌 문제를 봐요</small></button><button id="c-rank"><img class="pet" src="images/chest.png" alt=""><span>전국 순위</span><small>우리 반은 몇 위일까요?</small></button></div><div class="row"><button id="c-x">닫기</button><button id="c-qr">우리 반 QR</button><button id="c-in">반이나 번호 바꾸기</button>${S.made.length ? '<button id="c-made">내가 만든 반 코드</button>' : '<button id="c-new">선생님: 반 만들기</button>'}</div>`);
     } else if (S.made.length) { board(S.made.length - 1); return; } else {
       open('<h2>우리 반</h2><p>반 친구들과 함께 트리를 밝히고 전국 순위에 도전해요.</p><div class="cards halves"><button id="c-in"><img class="pet" src="images/pet_penguin.png" alt=""><span>학생이에요</span><small>숫자 다섯 개를 누르고 들어가요</small></button><button id="c-new"><img class="pet" src="images/santa.png" alt=""><span>선생님이에요</span><small>우리 반을 만들고 코드를 받아요</small></button></div><div class="row"><button id="c-x">닫기</button><button id="c-tree">나의 트리</button></div>');
     }
-    on('c-x', showTitle); on('c-tree', tree); on('c-rank', () => ranks('class')); on('c-in', () => enter()); on('c-new', make); on('c-made', () => board(S.made.length - 1));
+    on('c-x', showTitle); on('c-tree', tree); on('c-rank', () => ranks('class')); on('c-in', () => enter()); on('c-new', make); on('c-qr', () => poster(S.me, klass)); on('c-made', () => board(S.made.length - 1));
   }
   function make() {
     let grade = S.grade;
@@ -315,11 +315,26 @@
   }
   function board(i, isNew) {
     const c = S.made[i], url = link(c.code);
-    open(`<h2>${esc(c.name)} ${c.grade}학년</h2><p>${isNew ? '우리 반이 만들어졌어요! ' : ''}아이들에게 QR이나 링크를 보여 주세요. 들어와서 자기 번호만 누르면 돼요.</p><div class="invite">${QR.svg(url)}<div><small>학급 코드</small><div class="code">${c.code}</div><button class="main" id="d-copy">링크 복사하기</button><input id="d-url" class="wide" readonly value="${esc(url)}" aria-label="우리 반 링크"><div id="d-fb" role="status"></div></div></div><p class="note">이 기기에서는 "우리 반"을 누르면 언제든 다시 볼 수 있어요. 다른 기기에서도 쓰려면 코드를 적어 두세요.</p>${S.made.length > 1 ? `<h3>내가 만든 다른 반</h3><div class="list">${S.made.map((m, k) => (k === i ? '' : `<button data-m="${k}">${esc(m.name)} ${m.grade}학년</button>`)).join('')}</div>` : ''}<div class="row end"><button id="d-x">닫기</button><button id="d-tree">우리 반 트리</button><button id="d-rank">전국 순위</button><button id="d-in">나도 참여하기</button><button id="d-new">반 하나 더 만들기</button></div>`);
+    open(`<h2>${esc(c.name)} ${c.grade}학년</h2><p>${isNew ? '우리 반이 만들어졌어요! ' : ''}아이들에게 QR이나 링크를 보여 주세요. 들어와서 자기 번호만 누르면 돼요.</p><div class="invite">${QR.svg(url)}<div><small>학급 코드</small><div class="code">${c.code}</div><button class="main" id="d-qr">QR 크게 보기</button><button id="d-copy">링크 복사하기</button><input id="d-url" class="wide" readonly value="${esc(url)}" aria-label="우리 반 링크"><div id="d-fb" role="status"></div></div></div><p class="note">이 기기에서는 "우리 반"을 누르면 언제든 다시 볼 수 있어요. 다른 기기에서도 쓰려면 코드를 적어 두세요.</p>${S.made.length > 1 ? `<h3>내가 만든 다른 반</h3><div class="list">${S.made.map((m, k) => (k === i ? '' : `<button data-m="${k}">${esc(m.name)} ${m.grade}학년</button>`)).join('')}</div>` : ''}<div class="row end"><button id="d-x">닫기</button><button id="d-tree">우리 반 트리</button><button id="d-rank">전국 순위</button><button id="d-in">나도 참여하기</button><button id="d-new">반 하나 더 만들기</button></div>`);
     if (/[A-Z]/.test(c.code)) Rank.now(c.code).then((n) => { if (!n || n === c.code) return; const at = $('d-url') && $('d-url').value === url; c.code = n; save(); if (at) board(i, isNew); }).catch(() => {}); // 옛 영어 코드는 숫자 코드로 바꿔 보여 준다
     document.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { snd.tap(); board(+b.dataset.m); }; });
-    on('d-x', showTitle); on('d-tree', () => tree(c)); on('d-rank', () => ranks('class')); on('d-new', make); on('d-in', () => (S.me ? enter() : number(c.code, { class_name: c.name, grade: c.grade })));
+    on('d-x', showTitle); on('d-tree', () => tree(c)); on('d-rank', () => ranks('class')); on('d-new', make); on('d-qr', () => poster(c, () => board(i))); on('d-in', () => (S.me ? enter() : number(c.code, { class_name: c.name, grade: c.grade })));
     on('d-copy', async () => { const u = $('d-url'); let ok = true; try { await navigator.clipboard.writeText(url); } catch (e) { u.select(); try { ok = document.execCommand('copy'); } catch (x) { ok = false; } } if ($('d-fb')) $('d-fb').textContent = ok ? '복사했어요. 학급 알림장이나 채팅방에 붙여 넣으세요.' : '위의 주소를 길게 눌러 복사해 주세요.'; });
+  }
+  // TV에 크게 띄우거나 그림으로 저장해 나눠 주는 QR
+  function poster(c, back) {
+    const url = link(c.code);
+    open(`<div class="poster">${QR.svg(url)}<div><h2>${esc(c.name)}</h2><p>카메라로 QR을 비추고<br>자기 번호를 눌러요!</p><small>학급 코드</small><div class="code">${esc(c.code)}</div><button class="main" id="q-save">그림으로 저장</button><button id="q-x">닫기</button><div class="note" id="q-fb" role="status"></div></div></div>`);
+    on('q-x', back);
+    on('q-save', async () => {
+      const m = QR.cells(url), cv = document.createElement('canvas'), x = cv.getContext('2d'), B = 24, L = (1200 - m.length * B) / 2; cv.width = 1200; cv.height = 1500;
+      x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 1500); x.fillStyle = '#000'; m.forEach((r, i) => r.forEach((v, k) => { if (v) x.fillRect(L + k * B, 270 + i * B, B, B); }));
+      try { await document.fonts.load('80px Jua', c.name + '서리성수호대카메라로비추고자기번호를눌러요학급코드'); } catch (e) { /* 글꼴이 없으면 기본 글꼴로 쓴다 */ }
+      const put = (t, size, y, color) => { x.fillStyle = color; x.textAlign = 'center'; x.font = `${size}px Jua, 'Malgun Gothic', sans-serif`; x.fillText(t, 600, y, 1100); };
+      put('서리성 수호대', 56, 90, '#c9303a'); put(c.name, 96, 200, '#17274d'); put('카메라로 비추고 자기 번호를 눌러요!', 58, 1190, '#17274d'); put('학급 코드', 44, 1280, '#47608a'); put(c.code.split('').join(' '), 130, 1420, '#c9303a');
+      const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+      cv.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${day}_${c.name}_QR.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); if ($('q-fb')) $('q-fb').textContent = '내려받기 폴더에 저장했어요. 인쇄하거나 알림장에 붙이세요.'; });
+    });
   }
   // 코드는 숫자 다섯 개다. 옛날에 만든 여섯 글자 코드는 링크로만 들어온다.
   async function find(code, fb) {
