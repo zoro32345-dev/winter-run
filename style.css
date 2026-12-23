@@ -35,9 +35,9 @@ button.small { font-size:17px; min-height:44px; padding:4px 12px; border-bottom-
 .logo { text-align:center; } .logo h1 { margin:0; font-weight:400; font-size:clamp(54px,min(17vw,13.5vh),124px); line-height:.98; color:#fff; -webkit-text-stroke:.16em var(--redd); paint-order:stroke fill; filter:drop-shadow(0 6px 0 #5c0d18); transform:rotate(-3deg); }
 .logo h1 span { display:inline-block; } .logo h1 span:last-child { color:var(--lamp); }
 .logo p { display:inline-block; margin:18px 0 0; background:var(--redd); color:#fff; font-size:clamp(17px,2.6vmin,23px); padding:7px 20px; border-radius:99px; word-break:keep-all; }
-.dock { pointer-events:auto; display:grid; gap:10px; width:min(440px,94vw); } .dock .row button { flex:1 1 30%; padding:6px; font-size:19px; white-space:nowrap; }
+.dock { pointer-events:auto; display:grid; grid-template-columns:minmax(0,1fr); gap:10px; width:min(440px,94vw); } .dock .row button { flex:1 1 30%; padding:6px; font-size:19px; white-space:nowrap; }
 .dock .main { font-size:34px; min-height:82px; border-radius:24px; border:4px solid #ffe3a0; border-bottom-width:9px; }
-#b-unit { display:flex; justify-content:space-between; gap:10px; align-items:center; background:var(--ice); font-size:18px; } #b-unit span:nth-child(2) { flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #b-unit span:last-child { color:var(--red); white-space:nowrap; } #b-unit span:first-child { white-space:nowrap; }
+#b-unit { display:flex; justify-content:space-between; gap:10px; align-items:center; background:var(--ice); font-size:18px; } #b-unit span:nth-child(2) { flex:1; min-width:0; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #b-unit span:last-child { color:var(--red); white-space:nowrap; } #b-unit span:first-child { white-space:nowrap; }
 #veil { position:fixed; inset:0; background:rgba(14,24,51,.62); display:grid; place-items:center; padding:10px; }
 #modal { background:var(--ice); border-radius:22px; padding:22px 24px; width:min(760px,100%); max-height:calc(100dvh - 20px); overflow:auto; outline:none; }
 #modal h2 { font-weight:400; font-size:30px; margin:0 0 10px; } #modal h3 { font-weight:400; font-size:20px; margin:16px 0 8px; display:flex; justify-content:space-between; align-items:center; }
@@ -84,3 +84,11 @@ td small { font-size:15px; color:#47608a; }
 .chest { height:min(150px,20vh); display:block; margin:0 auto; }
 th { white-space:nowrap; }
 @media (orientation:landscape) and (max-height:600px) { #panel { width:min(330px,40vw); padding:8px; } #panel .pad button { min-height:42px; } #panel .pad button[data-k="다음 칸"],#panel .pad button[data-k="지우기"] { font-size:15px !important; padding:0; } #panel .ans.fr button { min-height:34px; width:64px; } }
+#b-class { background:var(--lamp); border-color:var(--lampd); }
+.cards.halves { grid-template-columns:1fr 1fr; } .cards.halves span { font-size:26px; } .pet { object-fit:contain; max-width:100%; }
+input.wide { width:100%; } input.code { width:230px; font-size:34px; letter-spacing:.14em; text-transform:uppercase; text-align:center; }
+.invite { display:grid; grid-template-columns:240px 1fr; gap:20px; align-items:center; } .invite>div { display:grid; gap:8px; } .invite small { font-size:17px; color:#47608a; } .invite input { font-size:16px; user-select:text; -webkit-user-select:text; } .qr { width:100%; display:block; border-radius:14px; }
+div.code { font-size:clamp(40px,8vmin,60px); letter-spacing:.12em; line-height:1; color:var(--red); }
+.nums { display:grid; grid-template-columns:repeat(10,1fr); gap:6px; margin-bottom:14px; } .nums button { padding:0; min-height:46px; }
+@media (max-width:640px) { .invite { grid-template-columns:1fr; } .qr { width:210px; margin:0 auto; } .nums { grid-template-columns:repeat(5,1fr); } .cards.halves span { font-size:21px; } }
+@media (orientation:landscape) and (max-height:600px) { #modal { padding:12px 18px; } #modal h2 { font-size:25px; } #modal p { font-size:18px; margin:4px 0 8px; } .nums button { min-height:42px; } .cards .pet { height:70px; } .invite { grid-template-columns:200px 1fr; } #modal .fb { min-height:26px; margin-top:6px; font-size:19px; } }

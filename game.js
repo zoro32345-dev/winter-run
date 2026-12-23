@@ -1,7 +1,7 @@
 // 화면과 조작, 저장, 문제 풀이를 잇는 파일
 (function () {
   const $ = (id) => document.getElementById(id), KEY = 'winter-run-1';
-  const fresh = () => ({ grade: 3, units: null, night: 1, stars: 0, up: {}, lv: {}, gifts: 0, solved: 0, give: 0, pet: null, log: [], sound: true, me: null, pending: null, g: null });
+  const fresh = () => ({ grade: 3, units: null, night: 1, stars: 0, up: {}, lv: {}, gifts: 0, solved: 0, give: 0, pet: null, log: [], sound: true, me: null, made: [], pending: null, g: null });
   let S = fresh();
   try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 저장을 못 읽으면 새로 시작 */ }
   let g = null, back = null, quiz = null, free = null, demo = false, modal = false, time = 0, last = 0, saveT = 0, bannerT = 0, botT = 0, endT = 0, hudKey = '', gateId = 0, dragging = false, T = null, chestT = 0, chest = null, newPet = '';
@@ -60,7 +60,7 @@
     const u = S.units.map(Units.byId).filter(Boolean);
     $('b-unit').innerHTML = `<span>${S.grade}학년</span><span>${u[0].name}${u.length > 1 ? ` 외 ${u.length - 1}개` : ''}</span><span>바꾸기</span>`;
     $('b-play').textContent = S.g ? `${S.g.stage}판 이어서 하기` : `${S.night}판 출발!`;
-    $('b-shop').textContent = `상점 (별 ${S.stars})`; $('t-gifts').textContent = S.gifts ? `지금까지 되찾은 선물 ${fmt(S.gifts)}개` : '눈보라 대왕이 크리스마스 선물을 훔쳐 갔어요!';
+    $('b-shop').textContent = `상점 (별 ${S.stars})`; $('t-gifts').textContent = S.me ? `${S.me.name} ${S.me.no}번${S.gifts ? `, 되찾은 선물 ${fmt(S.gifts)}개` : ' 출동 준비 끝!'}` : S.gifts ? `지금까지 되찾은 선물 ${fmt(S.gifts)}개` : '눈보라 대왕이 크리스마스 선물을 훔쳐 갔어요!';
   }
   function setup() {
     open(`<h2>무엇을 연습할까요?</h2><div class="grades" role="group" aria-label="학년">${[1, 2, 3, 4, 5, 6].map((n) => `<button data-g="${n}" class="${n === S.grade ? 'on' : ''}" aria-pressed="${n === S.grade}">${n}학년</button>`).join('')}</div>`
@@ -74,9 +74,9 @@
   function more() {
     open(`<h2>더 보기</h2><div class="shop"><button id="m-demo"><span>시범 보기</span><small>게임이 스스로 한 판을 해 보여요</small></button><button id="m-free"><span>무한 풀기</span><small>괴물 없이 문제만 계속 풀어요</small></button><button id="m-snd"><span>소리 ${S.sound ? '끄기' : '켜기'}</span><small>종소리와 효과음</small></button><button id="m-reset"><span>처음부터</span><small>이 기기의 기록을 지워요</small></button></div><button id="m-x">닫기</button>`);
     on('m-demo', () => { demo = true; play(null); }); on('m-free', freeStart); on('m-snd', () => { S.sound = !S.sound; save(); more(); }); on('m-x', showTitle);
-    on('m-reset', () => { open('<h2>처음부터 다시 할까요?</h2><p>이 기기에 저장된 판, 별, 상점 물건, 기록이 모두 지워지고 되돌릴 수 없어요.</p><div class="row"><button id="m-no">그대로 두기</button><button id="m-yes">모두 지우기</button></div>'); on('m-no', showTitle); on('m-yes', () => { const o = S; S = fresh(); S.sound = o.sound; g = null; showTitle(); }); });
+    on('m-reset', () => { open('<h2>처음부터 다시 할까요?</h2><p>이 기기에 저장된 판, 별, 상점 물건, 기록이 모두 지워지고 되돌릴 수 없어요. 우리 반 코드와 내 번호는 그대로 남아요.</p><div class="row"><button id="m-no">그대로 두기</button><button id="m-yes">모두 지우기</button></div>'); on('m-no', showTitle); on('m-yes', () => { const o = S; S = fresh(); S.sound = o.sound; S.me = o.me; S.made = o.made; g = null; showTitle(); }); });
   }
-  on('b-play', () => play(S.g)); on('b-unit', setup); on('b-shop', () => shop(showTitle)); on('b-pets', pets); on('b-tree', tree); on('b-rank', () => ranks('mine')); on('b-more', more);
+  on('b-play', () => play(S.g)); on('b-unit', setup); on('b-shop', () => shop(showTitle)); on('b-pets', pets); on('b-class', klass); on('b-rank', () => ranks('mine')); on('b-more', more);
   on('b-quit', showTitle); on('d-end', showTitle);
 
   function play(saved) {
@@ -257,16 +257,16 @@
 
   // ---------- 우리 반 트리 ----------
   const SPOT = [[50, 17], [44, 27], [56, 29], [48, 37], [38, 40], [60, 41], [52, 48], [34, 51], [66, 52], [44, 56], [58, 59], [28, 62], [72, 63], [37, 66], [50, 68], [64, 71], [22, 74], [78, 75], [31, 78], [44, 79], [57, 80], [70, 82], [17, 83], [83, 84]];
-  async function tree() {
+  async function tree(c) {
     const paint = (n, steps, who, more) => {
       let from = 0, i = 0; while (i < steps.length - 1 && n >= steps[i]) from = steps[i++]; const to = steps[i], lit = Math.min(SPOT.length, Math.floor((n - from) / (to - from) * SPOT.length));
-      open(`<h2>${who} 트리</h2><div class="tree"><div class="pine"><img src="images/deco_tree.png" alt="">${SPOT.map(([x, y], k) => `<i class="${k < lit ? 'lit' : ''}" style="left:${x}%;top:${y}%"></i>`).join('')}</div><div><p>모두 합쳐 <b>${fmt(n)}문제</b>를 맞혔어요. 지금은 ${i + 1}번째 트리예요.</p><p>${n >= to ? '트리를 모두 밝혔어요! 정말 대단해요.' : `${fmt(to - n)}문제를 더 맞히면 트리의 불이 모두 켜져요.`}</p>${more}</div></div><button id="t-x">닫기</button>`); on('t-x', showTitle); on('k-join', join);
+      open(`<h2>${who} 트리</h2><div class="tree"><div class="pine"><img src="images/deco_tree.png" alt="">${SPOT.map(([x, y], k) => `<i class="${k < lit ? 'lit' : ''}" style="left:${x}%;top:${y}%"></i>`).join('')}</div><div><p>모두 합쳐 <b>${fmt(n)}문제</b>를 맞혔어요. 지금은 ${i + 1}번째 트리예요.</p><p>${n >= to ? '트리를 모두 밝혔어요! 정말 대단해요.' : `${fmt(to - n)}문제를 더 맞히면 트리의 불이 모두 켜져요.`}</p>${more}</div></div><button id="t-x">닫기</button>`); on('t-x', showTitle); on('k-join', klass);
     };
     const mine = [30, 80, 150, 300, 500, 1000, 2000, 5000];
     if (!Rank.on()) { paint(S.solved, mine, '나의', '<p class="note">지금은 이 기기에서 맞힌 문제만 모여요. 온라인 저장소를 연결하면 우리 반이 맞힌 문제가 함께 모여요.</p>'); return; }
-    if (!S.me) { paint(S.solved, mine, '나의', '<p class="note">학급 코드를 넣으면 우리 반 친구들과 함께 큰 트리를 밝혀요.</p><button id="k-join">학급 코드 넣기</button>'); return; }
+    if (!S.me && !c) { paint(S.solved, mine, '나의', '<p class="note">우리 반에 들어가면 친구들과 함께 큰 트리를 밝혀요.</p><button id="k-join">우리 반 들어가기</button>'); return; }
     open('<h2>우리 반 트리</h2><p>불러오는 중이에요.</p>');
-    try { await flush(); const n = await Rank.tree(S.me.code); if (modal && !g) paint(n, [200, 500, 1000, 2000, 4000, 8000, 15000, 30000], esc(S.me.name), `<p class="note">나는 ${fmt(S.solved)}문제를 보탰어요.</p>`); }
+    try { await flush(); const n = await Rank.tree((c || S.me).code); if (modal && !g) paint(n, [200, 500, 1000, 2000, 4000, 8000, 15000, 30000], esc((c || S.me).name), c ? '' : `<p class="note">나는 ${fmt(S.solved)}문제를 보탰어요.</p>`); }
     catch (e) { if (modal && !g) paint(S.solved, mine, '나의', '<p class="note">우리 반 기록을 불러오지 못했어요. 인터넷을 확인하고 잠시 뒤에 다시 열어 주세요.</p>'); }
   }
 
@@ -276,27 +276,74 @@
   async function ranks(tab, grade = S.grade) {
     const id = ++rankReq, tabs = { mine: '이 기기 기록', class: '전국 학급', person: '전국 개인' };
     const top = `<h2>순위</h2><div class="row" style="margin-bottom:12px">${Object.entries(tabs).map(([k, v]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${v}</button>`).join('')}</div>`;
-    const paint = (body) => { if (id !== rankReq) return; open(top + body + '<div class="row" style="margin-top:16px"><button id="k-x">닫기</button></div>'); document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { snd.tap(); ranks(b.dataset.t, grade); }; }); on('k-x', () => { rankReq++; showTitle(); }); on('k-join', join); document.querySelectorAll('[data-gr]').forEach((b) => { b.onclick = () => ranks(tab, +b.dataset.gr); }); };
+    const paint = (body) => { if (id !== rankReq) return; open(top + body + '<div class="row" style="margin-top:16px"><button id="k-x">닫기</button></div>'); document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { snd.tap(); ranks(b.dataset.t, grade); }; }); on('k-x', () => { rankReq++; showTitle(); }); on('k-join', klass); document.querySelectorAll('[data-gr]').forEach((b) => { b.onclick = () => ranks(tab, +b.dataset.gr); }); };
     if (tab === 'mine') { paint(S.log.length ? `<table><tr><th>순위</th><th>판</th><th>맞힌 문제</th><th>날짜</th><th>점수</th></tr>${S.log.map((l, i) => `<tr><td>${i + 1}위</td><td>${l.night}판</td><td>${l.right}개</td><td>${esc(l.day)}</td><td>${fmt(l.score)}점</td></tr>`).join('')}</table>` : '<p>아직 기록이 없어요. 한 판을 마치면 여기에 남아요.</p>'); return; }
     if (!Rank.on()) { paint('<p>전국 순위는 아직 연결하지 않았어요. 연결하면 전국 학급과 친구들의 기록이 여기에 나와요.</p>'); return; }
     const grades = `<div class="row" style="margin-bottom:8px">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<button class="small ${n === grade ? 'on' : ''}" data-gr="${n}">${n ? n + '학년' : '전체'}</button>`).join('')}</div>`;
-    const me = `<p>${S.me ? `${esc(S.me.name)} ${S.me.no}번으로 참여하고 있어요.` : '선생님이 알려 준 학급 코드를 넣으면 순위에 참여해요.'} <button class="small" id="k-join">${S.me ? '바꾸기' : '학급 코드 넣기'}</button></p>`;
+    const me = `<p>${S.me ? `${esc(S.me.name)} ${S.me.no}번으로 참여하고 있어요.` : '우리 반에 들어가면 순위에 참여해요.'} <button class="small" id="k-join">${S.me ? '우리 반 보기' : '우리 반 들어가기'}</button></p>`;
     paint(grades + me + '<p>불러오는 중이에요.</p>');
     try {
       await flush(); const rows = await Rank.list(tab, grade);
       paint(grades + me + (rows.length ? `<table><tr><th>순위</th><th>${tab === 'class' ? '학급' : '이름'}</th><th>${tab === 'class' ? '참여' : '판'}</th><th>${tab === 'class' ? '평균 점수' : '최고 점수'}</th></tr>${rows.map((r, i) => `<tr class="${S.me && r.class_name === S.me.name && (tab === 'class' || r.no === S.me.no) ? 'me' : ''}"><td>${i + 1}위</td><td>${esc(r.class_name)}${tab === 'class' ? '' : ` ${+r.no}번`}</td><td>${tab === 'class' ? `${+r.members}명` : `${+r.night}판`}</td><td>${fmt(+r.score)}점</td></tr>`).join('')}</table>` : '<p>아직 기록이 없어요. 첫 번째가 되어 보세요!</p>'));
     } catch (e) { paint(grades + me + '<p>순위를 불러오지 못했어요. 인터넷을 확인하고 잠시 뒤에 다시 열어 주세요.</p>'); }
   }
-  function join() {
-    open(`<h2>학급 코드 넣기</h2><p>이름은 쓰지 않아요. 순위에는 학급 별명과 번호만 보여요.</p><div class="row" style="align-items:end"><label>학급 코드<input id="j-code" maxlength="6" autocomplete="off" autocapitalize="characters"></label><label>내 번호<input id="j-no" type="number" min="1" max="40"></label><button class="main" id="j-ok">참여하기</button><button id="j-x">닫기</button></div><div class="fb bad" id="j-fb" role="status"></div>`);
-    on('j-x', () => ranks('class')); on('j-ok', async () => {
-      const code = $('j-code').value.trim().toUpperCase(), no = +$('j-no').value;
-      if (!/^[A-Z0-9]{6}$/.test(code)) { $('j-fb').textContent = '학급 코드는 여섯 글자예요.'; return; }
-      if (!Number.isInteger(no) || no < 1 || no > 40) { $('j-fb').textContent = '번호는 1부터 40까지 넣어 주세요.'; return; }
-      $('j-ok').disabled = true;
-      try { const r = await Rank.find(code); if (!r.length) { $('j-fb').textContent = '없는 학급 코드예요. 다시 확인해 주세요.'; $('j-ok').disabled = false; return; } S.me = { code, no, name: r[0].class_name }; S.pending = null; S.give = 0; save(); ranks('class'); }
-      catch (e) { if ($('j-fb')) { $('j-fb').textContent = '연결하지 못했어요. 인터넷을 확인해 주세요.'; $('j-ok').disabled = false; } }
+
+  // ---------- 우리 반: 선생님은 만들고, 학생은 들어간다 ----------
+  const link = (code) => `${location.origin}${location.pathname}?c=${code}`;
+  const fail = (e) => (/bad name/.test(e.message) ? '다른 별명으로 지어 주세요.' : /too many/.test(e.message) ? '지금 반을 만드는 선생님이 많아요. 잠시 뒤에 다시 해 주세요.' : '연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.');
+  function klass() {
+    if (!Rank.on()) { tree(); return; }
+    if (S.me) {
+      open(`<h2>${esc(S.me.name)} ${S.me.no}번</h2><p>내가 맞힌 문제가 우리 반 트리의 불이 돼요.</p><div class="cards halves"><button id="c-tree"><img class="pet" src="images/deco_tree.png" alt=""><span>우리 반 트리</span><small>다 함께 맞힌 문제를 봐요</small></button><button id="c-rank"><img class="pet" src="images/chest.png" alt=""><span>전국 순위</span><small>우리 반은 몇 위일까요?</small></button></div><div class="row"><button id="c-x">닫기</button><button id="c-in">반이나 번호 바꾸기</button>${S.made.length ? '<button id="c-made">내가 만든 반 코드</button>' : '<button id="c-new">선생님: 반 만들기</button>'}</div>`);
+    } else if (S.made.length) { board(S.made.length - 1); return; } else {
+      open('<h2>우리 반</h2><p>반 친구들과 함께 트리를 밝히고 전국 순위에 도전해요.</p><div class="cards halves"><button id="c-in"><img class="pet" src="images/pet_penguin.png" alt=""><span>학생이에요</span><small>코드를 넣고 우리 반에 들어가요</small></button><button id="c-new"><img class="pet" src="images/santa.png" alt=""><span>선생님이에요</span><small>우리 반을 만들고 코드를 받아요</small></button></div><div class="row"><button id="c-x">닫기</button><button id="c-tree">나의 트리</button></div>');
+    }
+    on('c-x', showTitle); on('c-tree', tree); on('c-rank', () => ranks('class')); on('c-in', () => enter()); on('c-new', make); on('c-made', () => board(S.made.length - 1));
+  }
+  function make() {
+    let grade = S.grade;
+    open(`<h2>우리 반 만들기</h2><p>별명과 학년만 정하면 끝나요. 가입은 필요 없어요.</p><label>우리 반 별명<input id="n-name" class="wide" maxlength="12" autocomplete="off" placeholder="예: 반짝반짝 눈꽃반"></label><p class="note">별명은 전국 순위에 보여요. 학교 이름이나 사람 이름은 쓰지 마세요.</p><div class="grades" role="group" aria-label="학년">${[1, 2, 3, 4, 5, 6].map((n) => `<button data-n="${n}">${n}학년</button>`).join('')}</div><div class="fb bad" id="n-fb" role="status"></div><div class="row"><button class="main" id="n-ok">우리 반 만들기</button><button id="n-x">뒤로</button></div>`);
+    const mark = () => document.querySelectorAll('[data-n]').forEach((b) => { const v = +b.dataset.n === grade; b.className = v ? 'on' : ''; b.setAttribute('aria-pressed', v); });
+    document.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { snd.tap(); grade = +b.dataset.n; mark(); }; }); mark(); on('n-x', klass);
+    on('n-ok', async () => {
+      const name = $('n-name').value.trim().replace(/\s+/g, ' '), ok = $('n-ok'), fb = $('n-fb');
+      if (!/^[가-힣A-Za-z0-9 ]{2,12}$/.test(name)) { fb.textContent = '별명은 한글, 영어, 숫자로 2글자부터 12글자까지 써 주세요.'; return; }
+      ok.disabled = true; fb.textContent = '';
+      try { const code = await Rank.make(name, grade); S.made.push({ code, name, grade }); save(); if (ok.isConnected) board(S.made.length - 1, true); }
+      catch (e) { fb.textContent = fail(e); ok.disabled = false; }
     });
+  }
+  function board(i, isNew) {
+    const c = S.made[i], url = link(c.code);
+    open(`<h2>${esc(c.name)} ${c.grade}학년</h2><p>${isNew ? '우리 반이 만들어졌어요! ' : ''}아이들에게 QR이나 링크를 보여 주세요. 들어와서 자기 번호만 누르면 돼요.</p><div class="invite">${QR.svg(url)}<div><small>학급 코드</small><div class="code">${c.code}</div><button class="main" id="d-copy">링크 복사하기</button><input id="d-url" class="wide" readonly value="${esc(url)}" aria-label="우리 반 링크"><div id="d-fb" role="status"></div></div></div><p class="note">이 기기에서는 "우리 반"을 누르면 언제든 다시 볼 수 있어요. 다른 기기에서도 쓰려면 코드를 적어 두세요.</p>${S.made.length > 1 ? `<h3>내가 만든 다른 반</h3><div class="list">${S.made.map((m, k) => (k === i ? '' : `<button data-m="${k}">${esc(m.name)} ${m.grade}학년</button>`)).join('')}</div>` : ''}<div class="row end"><button id="d-x">닫기</button><button id="d-tree">우리 반 트리</button><button id="d-rank">전국 순위</button><button id="d-in">나도 참여하기</button><button id="d-new">반 하나 더 만들기</button></div>`);
+    document.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { snd.tap(); board(+b.dataset.m); }; });
+    on('d-x', showTitle); on('d-tree', () => tree(c)); on('d-rank', () => ranks('class')); on('d-new', make); on('d-in', () => (S.me ? enter() : number(c.code, { class_name: c.name, grade: c.grade })));
+    on('d-copy', async () => { const u = $('d-url'); let ok = true; try { await navigator.clipboard.writeText(url); } catch (e) { u.select(); try { ok = document.execCommand('copy'); } catch (x) { ok = false; } } if ($('d-fb')) $('d-fb').textContent = ok ? '복사했어요. 학급 알림장이나 채팅방에 붙여 넣으세요.' : '위의 주소를 길게 눌러 복사해 주세요.'; });
+  }
+  function enter(code = '') {
+    open(`<h2>우리 반 들어가기</h2><p>선생님이 알려 준 여섯 글자 코드를 넣어요.</p><div class="row"><input id="j-code" class="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="학급 코드" value="${esc(code)}"><button class="main" id="j-ok">다음</button></div><div class="fb bad" id="j-fb" role="status"></div><button id="j-x">뒤로</button>`);
+    const go = async () => {
+      const v = $('j-code').value.trim().toUpperCase(), ok = $('j-ok'), fb = $('j-fb');
+      if (!/^[A-Z0-9]{6}$/.test(v)) { fb.textContent = '코드는 영어와 숫자 여섯 글자예요.'; return; }
+      ok.disabled = true; fb.textContent = '';
+      try { const r = await Rank.info(v); if (!ok.isConnected) return; if (r.length) { number(v, r[0]); return; } fb.textContent = '없는 코드예요. 한 글자씩 다시 확인해 주세요.'; }
+      catch (e) { fb.textContent = fail(e); }
+      ok.disabled = false;
+    };
+    on('j-x', () => (S.me || !code ? klass() : showTitle())); on('j-ok', go); $('j-code').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    if (code) go();
+  }
+  function number(code, c) {
+    open(`<h2>${esc(c.class_name)}에 들어가요</h2><p>내 번호를 눌러요. 이름은 쓰지 않아요.</p><div class="nums">${Array.from({ length: 40 }, (_, i) => `<button data-no="${i + 1}">${i + 1}</button>`).join('')}</div><button id="o-x">그냥 둘러볼게요</button>`);
+    on('o-x', showTitle);
+    document.querySelectorAll('[data-no]').forEach((b) => { b.onclick = () => { snd.tap(); const no = +b.dataset.no;
+      open(`<h2>${esc(c.class_name)} ${no}번이 맞나요?</h2><div class="row"><button class="main" id="o-ok">네, 맞아요</button><button id="o-no">다시 고를래요</button></div>`);
+      on('o-no', () => number(code, c)); on('o-ok', () => {
+        const first = !S.me, same = S.me && S.me.code === code && S.me.no === no; S.me = { code, no, name: c.class_name };
+        if (!same) { S.pending = null; if (!first) S.give = 0; } // 처음 들어갈 때는 그동안 맞힌 문제도 우리 반에 보탠다
+        if (S.grade !== c.grade) { S.grade = c.grade; pickDefault(); }
+        save(); flush(); snd.win(); showTitle();
+      }); }; });
   }
 
   // ---------- 화면 갱신 ----------
@@ -340,4 +387,7 @@
   }
   if (/^(localhost|127)/.test(location.hostname)) window.__test = { get g() { return g; }, get quiz() { return quiz; }, get T() { return T; }, get chest() { return chest; }, key, picked, same, canWrite, openChest, showTitle, get S() { return S; }, get demo() { return demo; }, special, demoStep, step: (t) => { for (let i = 0; i < t * 60 && !modal && g && g.state !== 'win' && g.state !== 'lose'; i++) { Core.update(g, 1 / 60); effects(g, true); } } };
   showTitle(); requestAnimationFrame(frame);
+  // 선생님이 준 링크(?c=코드)로 열면 바로 번호 고르기로 간다
+  const invited = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
+  if (/^[A-Z0-9]{6}$/.test(invited)) { history.replaceState(null, '', location.pathname); if (Rank.on() && !(S.me && S.me.code === invited)) enter(invited); }
 })();

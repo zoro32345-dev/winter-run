@@ -4,7 +4,7 @@
   const on = () => !!(cfg.url && cfg.key);
   async function rpc(name, body) {
     const r = await fetch(`${cfg.url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: cfg.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error('rank ' + r.status);
+    if (!r.ok) throw new Error('rank ' + r.status + ' ' + (await r.text()).slice(0, 200));
     return r.json();
   }
   const list = async (kind, grade) => {
@@ -16,7 +16,8 @@
   root.Rank = {
     on, list,
     tree: async (code) => { const hit = cache['tree' + code]; if (hit && Date.now() - hit.t < 60000) return hit.v; const v = +(await rpc('winter_tree', { p_code: code })) || 0; cache['tree' + code] = { t: Date.now(), v }; return v; },
-    find: (code) => rpc('winter_find_class', { p_code: code }),
+    info: (code) => rpc('winter_class_info', { p_code: code }),
+    make: (name, grade) => rpc('winter_make_class', { p_name: name, p_grade: grade }),
     send: (x) => rpc('winter_submit', { p_code: x.code, p_no: x.no, p_score: Math.min(100000, Math.round(x.score)), p_night: Math.min(1000, x.night), p_right: x.right }),
   };
 })(window);
