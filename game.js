@@ -296,7 +296,7 @@
     if (S.me) {
       open(`<h2>${esc(S.me.name)} ${S.me.no}번</h2><p>내가 맞힌 문제가 우리 반 트리의 불이 돼요.</p><div class="cards halves"><button id="c-tree"><img class="pet" src="images/deco_tree.png" alt=""><span>우리 반 트리</span><small>다 함께 맞힌 문제를 봐요</small></button><button id="c-rank"><img class="pet" src="images/chest.png" alt=""><span>전국 순위</span><small>우리 반은 몇 위일까요?</small></button></div><div class="row"><button id="c-x">닫기</button><button id="c-in">반이나 번호 바꾸기</button>${S.made.length ? '<button id="c-made">내가 만든 반 코드</button>' : '<button id="c-new">선생님: 반 만들기</button>'}</div>`);
     } else if (S.made.length) { board(S.made.length - 1); return; } else {
-      open('<h2>우리 반</h2><p>반 친구들과 함께 트리를 밝히고 전국 순위에 도전해요.</p><div class="cards halves"><button id="c-in"><img class="pet" src="images/pet_penguin.png" alt=""><span>학생이에요</span><small>코드를 넣고 우리 반에 들어가요</small></button><button id="c-new"><img class="pet" src="images/santa.png" alt=""><span>선생님이에요</span><small>우리 반을 만들고 코드를 받아요</small></button></div><div class="row"><button id="c-x">닫기</button><button id="c-tree">나의 트리</button></div>');
+      open('<h2>우리 반</h2><p>반 친구들과 함께 트리를 밝히고 전국 순위에 도전해요.</p><div class="cards halves"><button id="c-in"><img class="pet" src="images/pet_penguin.png" alt=""><span>학생이에요</span><small>숫자 다섯 개를 누르고 들어가요</small></button><button id="c-new"><img class="pet" src="images/santa.png" alt=""><span>선생님이에요</span><small>우리 반을 만들고 코드를 받아요</small></button></div><div class="row"><button id="c-x">닫기</button><button id="c-tree">나의 트리</button></div>');
     }
     on('c-x', showTitle); on('c-tree', tree); on('c-rank', () => ranks('class')); on('c-in', () => enter()); on('c-new', make); on('c-made', () => board(S.made.length - 1));
   }
@@ -316,23 +316,34 @@
   function board(i, isNew) {
     const c = S.made[i], url = link(c.code);
     open(`<h2>${esc(c.name)} ${c.grade}학년</h2><p>${isNew ? '우리 반이 만들어졌어요! ' : ''}아이들에게 QR이나 링크를 보여 주세요. 들어와서 자기 번호만 누르면 돼요.</p><div class="invite">${QR.svg(url)}<div><small>학급 코드</small><div class="code">${c.code}</div><button class="main" id="d-copy">링크 복사하기</button><input id="d-url" class="wide" readonly value="${esc(url)}" aria-label="우리 반 링크"><div id="d-fb" role="status"></div></div></div><p class="note">이 기기에서는 "우리 반"을 누르면 언제든 다시 볼 수 있어요. 다른 기기에서도 쓰려면 코드를 적어 두세요.</p>${S.made.length > 1 ? `<h3>내가 만든 다른 반</h3><div class="list">${S.made.map((m, k) => (k === i ? '' : `<button data-m="${k}">${esc(m.name)} ${m.grade}학년</button>`)).join('')}</div>` : ''}<div class="row end"><button id="d-x">닫기</button><button id="d-tree">우리 반 트리</button><button id="d-rank">전국 순위</button><button id="d-in">나도 참여하기</button><button id="d-new">반 하나 더 만들기</button></div>`);
+    if (/[A-Z]/.test(c.code)) Rank.now(c.code).then((n) => { if (!n || n === c.code) return; const at = $('d-url') && $('d-url').value === url; c.code = n; save(); if (at) board(i, isNew); }).catch(() => {}); // 옛 영어 코드는 숫자 코드로 바꿔 보여 준다
     document.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { snd.tap(); board(+b.dataset.m); }; });
     on('d-x', showTitle); on('d-tree', () => tree(c)); on('d-rank', () => ranks('class')); on('d-new', make); on('d-in', () => (S.me ? enter() : number(c.code, { class_name: c.name, grade: c.grade })));
     on('d-copy', async () => { const u = $('d-url'); let ok = true; try { await navigator.clipboard.writeText(url); } catch (e) { u.select(); try { ok = document.execCommand('copy'); } catch (x) { ok = false; } } if ($('d-fb')) $('d-fb').textContent = ok ? '복사했어요. 학급 알림장이나 채팅방에 붙여 넣으세요.' : '위의 주소를 길게 눌러 복사해 주세요.'; });
   }
-  function enter(code = '') {
-    open(`<h2>우리 반 들어가기</h2><p>선생님이 알려 준 여섯 글자 코드를 넣어요.</p><div class="row"><input id="j-code" class="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="학급 코드" value="${esc(code)}"><button class="main" id="j-ok">다음</button></div><div class="fb bad" id="j-fb" role="status"></div><button id="j-x">뒤로</button>`);
-    const go = async () => {
-      const v = $('j-code').value.trim().toUpperCase(), ok = $('j-ok'), fb = $('j-fb');
-      if (!/^[A-Z0-9]{6}$/.test(v)) { fb.textContent = '코드는 영어와 숫자 여섯 글자예요.'; return; }
-      ok.disabled = true; fb.textContent = '';
-      try { const r = await Rank.info(v); if (!ok.isConnected) return; if (r.length) { number(v, r[0]); return; } fb.textContent = '없는 코드예요. 한 글자씩 다시 확인해 주세요.'; }
-      catch (e) { fb.textContent = fail(e); }
-      ok.disabled = false;
-    };
-    on('j-x', () => (S.me || !code ? klass() : showTitle())); on('j-ok', go); $('j-code').onkeydown = (e) => { if (e.key === 'Enter') go(); };
-    if (code) go();
+  // 코드는 숫자 다섯 개다. 옛날에 만든 여섯 글자 코드는 링크로만 들어온다.
+  async function find(code, fb) {
+    try { const r = await Rank.info(code); if (!fb.isConnected) return true; if (r.length) { number(code, r[0]); return true; } fb.textContent = '없는 코드예요. 숫자를 다시 확인해 주세요.'; }
+    catch (e) { fb.textContent = fail(e); }
+    return false;
   }
+  function enter(code = '') {
+    let v = '', busy = false;
+    open(`<h2>우리 반 들어가기</h2><div class="quiz"><div><p>선생님이 알려 준 <b>숫자 다섯 개</b>를 눌러요.</p><div class="pin" id="j-pin" role="status" aria-label="누른 숫자"></div><div class="fb bad" id="j-fb" role="status"></div></div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '지우기', 0].map((k) => `<button data-d="${k}">${k}</button>`).join('')}<button id="j-x">뒤로</button></div></div>`);
+    const paint = () => { $('j-pin').innerHTML = [0, 1, 2, 3, 4].map((i) => `<span class="${i === v.length ? 'now' : ''}">${v[i] || ''}</span>`).join(''); };
+    pinKey = async (k) => {
+      if (busy) return; snd.tap(); const fb = $('j-fb'); fb.textContent = '';
+      if (k === '지우기') v = v.slice(0, -1); else if (v.length < 5) v += k;
+      paint(); if (v.length < 5 || k === '지우기') return;
+      busy = true; const ok = await find(v, fb); busy = false;
+      if (!ok && fb.isConnected) { snd.bad(); if (/없는 코드/.test(fb.textContent)) { v = ''; paint(); } }
+    };
+    document.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => pinKey(b.dataset.d); });
+    on('j-x', () => (code ? showTitle() : klass())); paint();
+    if (code) { $('j-fb').textContent = '우리 반을 찾고 있어요.'; busy = true; find(code, $('j-fb')).then(() => { busy = false; }); }
+  }
+  let pinKey = null;
+  addEventListener('keydown', (e) => { if (!$('j-pin')) return; if (/^\d$/.test(e.key)) pinKey(e.key); else if (e.key === 'Backspace') pinKey('지우기'); });
   function number(code, c) {
     open(`<h2>${esc(c.class_name)}에 들어가요</h2><p>내 번호를 눌러요. 이름은 쓰지 않아요.</p><div class="nums">${Array.from({ length: 40 }, (_, i) => `<button data-no="${i + 1}">${i + 1}</button>`).join('')}</div><button id="o-x">그냥 둘러볼게요</button>`);
     on('o-x', showTitle);
@@ -389,5 +400,5 @@
   showTitle(); requestAnimationFrame(frame);
   // 선생님이 준 링크(?c=코드)로 열면 바로 번호 고르기로 간다
   const invited = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
-  if (/^[A-Z0-9]{6}$/.test(invited)) { history.replaceState(null, '', location.pathname); if (Rank.on() && !(S.me && S.me.code === invited)) enter(invited); }
+  if (/^([A-Z0-9]{6}|\d{5})$/.test(invited)) { history.replaceState(null, '', location.pathname); if (Rank.on() && !(S.me && S.me.code === invited)) enter(invited); }
 })();

@@ -86,9 +86,12 @@ th { white-space:nowrap; }
 @media (orientation:landscape) and (max-height:600px) { #panel { width:min(330px,40vw); padding:8px; } #panel .pad button { min-height:42px; } #panel .pad button[data-k="다음 칸"],#panel .pad button[data-k="지우기"] { font-size:15px !important; padding:0; } #panel .ans.fr button { min-height:34px; width:64px; } }
 #b-class { background:var(--lamp); border-color:var(--lampd); }
 .cards.halves { grid-template-columns:1fr 1fr; } .cards.halves span { font-size:26px; } .pet { object-fit:contain; max-width:100%; }
-input.wide { width:100%; } input.code { width:230px; font-size:34px; letter-spacing:.14em; text-transform:uppercase; text-align:center; }
+input.wide { width:100%; }
 .invite { display:grid; grid-template-columns:240px 1fr; gap:20px; align-items:center; } .invite>div { display:grid; gap:8px; } .invite small { font-size:17px; color:#47608a; } .invite input { font-size:16px; user-select:text; -webkit-user-select:text; } .qr { width:100%; display:block; border-radius:14px; }
 div.code { font-size:clamp(40px,8vmin,60px); letter-spacing:.12em; line-height:1; color:var(--red); }
 .nums { display:grid; grid-template-columns:repeat(10,1fr); gap:6px; margin-bottom:14px; } .nums button { padding:0; min-height:46px; }
 @media (max-width:640px) { .invite { grid-template-columns:1fr; } .qr { width:210px; margin:0 auto; } .nums { grid-template-columns:repeat(5,1fr); } .cards.halves span { font-size:21px; } }
 @media (orientation:landscape) and (max-height:600px) { #modal { padding:12px 18px; } #modal h2 { font-size:25px; } #modal p { font-size:18px; margin:4px 0 8px; } .nums button { min-height:42px; } .cards .pet { height:70px; } .invite { grid-template-columns:200px 1fr; } #modal .fb { min-height:26px; margin-top:6px; font-size:19px; } }
+.pin { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; max-width:340px; } .pin span { height:68px; background:#fff; border:3px solid var(--line); border-radius:14px; font-size:42px; line-height:62px; text-align:center; } .pin .now { border-color:var(--red); background:#fff4f4; } #modal p b { font-weight:400; color:var(--red); } .pad #j-x,.pad [data-d="지우기"] { font-size:20px; }
+@media (max-width:640px) { .pin { max-width:none; } .pin span { height:58px; line-height:52px; font-size:34px; } }
+@media (orientation:landscape) and (max-height:600px) { #modal .quiz { grid-template-columns:1fr 290px; } #modal .pad button { min-height:56px; } .pin span { height:54px; line-height:48px; font-size:32px; } }

@@ -17,6 +17,7 @@
     on, list,
     tree: async (code) => { const hit = cache['tree' + code]; if (hit && Date.now() - hit.t < 60000) return hit.v; const v = +(await rpc('winter_tree', { p_code: code })) || 0; cache['tree' + code] = { t: Date.now(), v }; return v; },
     info: (code) => rpc('winter_class_info', { p_code: code }),
+    now: (code) => rpc('winter_code_now', { p_code: code }),
     make: (name, grade) => rpc('winter_make_class', { p_name: name, p_grade: grade }),
     send: (x) => rpc('winter_submit', { p_code: x.code, p_no: x.no, p_score: Math.min(100000, Math.round(x.score)), p_night: Math.min(1000, x.night), p_right: x.right }),
   };
