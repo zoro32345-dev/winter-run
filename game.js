@@ -41,8 +41,10 @@
   const math = (s) => String(s).replace(/\{(?:(\d+) )?([\d□]+)\/(\d+)\}/g, (_, w, n, d) => `${w || ''}<span class="frac"><span>${n}</span><span>${d}</span></span>`);
   const fmt = (a) => (typeof a === 'number' ? a.toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : a);
   const esc = (s) => String(s).replace(/[&<>"']/g, (x) => `&#${x.charCodeAt(0)};`);
-  let vw = 0, vh = 0, sharp = 1, slow = 0;
-  function fit() { const w = innerWidth, h = innerHeight; if (!w || !h || (w === vw && h === vh)) return; vw = w; vh = h; View.size(w, h, sharp * Math.min(w * h > 9e5 ? 1.25 : 2, devicePixelRatio || 1)); }
+  let vw = 0, vh = 0, sharp = 1, slow = 0, lite = 0;
+  // 느린 태블릿 배려: 세 단계로 화질, 빛, 장식, 적의 수를 줄인다. 한 번 정한 단계는 이 기기에 기억한다.
+  function ease(v) { lite = v; sharp = [1, .75, .55, .45][v]; View.lite(Math.min(2, v)); Core.crowd([60, 44, 32, 26][v]); try { localStorage.setItem('winter-run-lite', v); } catch {} vw = 0; fit(); }
+  function fit() { const w = innerWidth, h = innerHeight; if (!w || !h || (w === vw && h === vh)) return; vw = w; vh = h; View.size(w, h, Math.max(.6, sharp * Math.min(w * h > 9e5 ? 1.25 : 2, devicePixelRatio || 1))); }
   addEventListener('resize', fit); new ResizeObserver(fit).observe(document.documentElement); fit();
   function open(html) { modal = true; dragging = false; $('modal').innerHTML = html; $('veil').hidden = false; $('modal').scrollTop = 0; $('modal').focus({ preventScroll: true }); }
   function close() { modal = false; quiz = null; chest = null; if (T && !T.panel) T = null; $('veil').hidden = true; }
@@ -423,13 +425,14 @@
     for (const f of x.fx.splice(0)) {
       if (f.t === 'needGate') { if (live) { const p = nextProblem(x, 0, ''), k = f.kind || (canWrite(p) && Math.random() < .5 + .04 * (p.lv || 1) ? 'wall' : 'gate'); Core.gate(x, p, { kind: k, gold: f.gold, limit: speedOf(p, k !== 'gate') }); snd.event(); if (k === 'duel') snd.warn(); } continue; }
       View.fx(f, x); if (f.t === 'event' && f.k === 'santa') View.sled(); if (!live) continue;
-      if (f.t === 'shot') snd.shot(); if (f.t === 'pop' && f.k !== 'ball') snd.boom(); if (f.t === 'hit' || f.t === 'slam') snd.hit(); if (f.t === 'arm' || f.t === 'gift') snd.build(); if (f.t === 'warn') { snd.warn(); if (x.stage < 3) banner('빨간 자리를 피해요!', 1.4); }
+      if (f.t === 'shot') snd.shot(); if (f.t === 'pop' && Core.MONS[f.k] && Core.MONS[f.k].hp > 12) snd.boom(); if (f.t === 'hit' || f.t === 'slam') snd.hit(); if (f.t === 'arm' || f.t === 'gift') snd.build(); if (f.t === 'warn') { snd.warn(); if (x.stage < 3) banner('빨간 자리를 피해요!', 1.4); }
+      if (f.t === 'wave') banner(f.s, 1.6); if (f.t === 'trap') { snd.warn(); banner(f.s, 2.2); } if (f.t === 'boost') snd.build(); if (f.t === 'boom') snd.boom(); if (f.t === 'ouch') snd.hit();
       if (f.t === 'event') { snd.event(); banner(EVENT[f.k]); } if (f.t === 'gate') gateResult(f); if (f.t === 'chest') chestT = 1.1; if (f.t === 'dash') { snd.win(); banner('5연속 정답! 무적 질주!', 2.5); } if (f.t === 'snowslide') { snd.hit(); banner('눈사태가 덮쳤어요! 문제를 맞히면 멀어져요.', 3); } if (f.t === 'boss') { snd.event(); banner(`${x.boss.name}이 나타났어요! 선물을 되찾아요.`); }
     }
   }
   function frame(now) {
-    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; time += dt; carol(dt);
-    slow = slow * .97 + (dt > .032 && dt < .05 ? .03 : 0); if (slow > .7 && sharp > .5) { sharp -= .2; slow = 0; vw = 0; fit(); } // 느린 기기에서는 화질을 낮춰 부드럽게 한다
+    const raw = (now - last) / 1000 || 0, dt = Math.min(.05, raw); last = now; time += dt; carol(dt);
+    if (raw < .5 && !document.hidden) { slow = slow * .97 + (raw > .03 ? .03 : 0); if (slow > .6 && lite < 3) { slow = -.5; ease(lite + 1); } } // 초당 33장보다 느린 때가 이어지면 한 단계 가볍게
     if (bannerT > 0 && !modal && (bannerT -= dt) <= 0) $('banner').hidden = true;
     if (askT > 0 && !modal && (askT -= dt) <= 0 && !(g && Core.curGate(g))) $('ask').hidden = true;
     if (g && chestT > 0 && !modal && (chestT -= dt) <= 0 && (g.state === 'run' || g.state === 'boss')) { if (Core.curGate(g)) chestT = .5; else openChest(); }
@@ -448,6 +451,7 @@
     requestAnimationFrame(frame);
   }
   if (/^(localhost|127)/.test(location.hostname)) window.__test = { get g() { return g; }, get quiz() { return quiz; }, get T() { return T; }, get chest() { return chest; }, key, picked, same, canWrite, openChest, showTitle, get S() { return S; }, get demo() { return demo; }, special, demoStep, step: (t) => { for (let i = 0; i < t * 60 && !modal && g && g.state !== 'win' && g.state !== 'lose'; i++) { Core.update(g, 1 / 60); effects(g, true); } } };
+  { let v = 0; try { v = +localStorage.getItem('winter-run-lite') || 0; } catch {} if (!v && (navigator.deviceMemory <= 3 || navigator.hardwareConcurrency <= 4)) v = 1; if (v > 1) v--; if (v) ease(Math.min(3, v)); } // 잠깐 느렸던 기기가 계속 흐리지 않게, 켤 때마다 한 단계 되돌려 본다
   showTitle(); flush(); requestAnimationFrame(frame);
   // 선생님이 준 링크(?c=코드)로 열면 바로 번호 고르기로 간다
   const invited = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
